@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Arb stake calculator</title>
+<meta name="robots" content="noindex">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-title" content="Stakes"><meta name="theme-color" content="#b8f5d0">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#000);--ink:light-dark(#000,#fff);--soft:light-dark(#555,#b5b5b5);--line:light-dark(#000,#666);--good:#b8f5d0;--bad:#ffc2b5}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,.big,.stake{font-family:"Space Grotesk",Inter,sans-serif;font-weight:700;line-height:1.05;margin:0}
+.band{padding:20px max(5vw,16px)}.in{max-width:720px;margin:auto}
+input,select,button{font:inherit;font-size:18px;min-height:48px;width:100%;padding:8px 12px;border:1.5px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
+:focus-visible{outline:3px solid #0a7cff;outline-offset:2px}
+label{display:block;font-size:14px;color:var(--soft)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<style>
+#top{background:var(--good);color:#000}#top.no{background:var(--bad)}
+#top h1{font-size:18px}.big{font-size:clamp(52px,15vw,92px);margin:10px 0 6px;overflow-wrap:anywhere}#msg{margin:0;min-height:3em}
+</style>
+<section class="band" id="top" aria-live="polite"><div class="in"><h1>Arb stake calculator</h1><p class="big" id="profit">$0</p><p id="msg"></p></div></section>
+<style>
+.row{border-bottom:1.5px solid var(--line);padding:16px 0}.row[hidden]{display:none}
+.main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:end}
+.main input{font-size:28px;font-weight:600;min-height:60px}.stake{font-size:clamp(34px,10vw,52px)}
+.more{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;margin-top:12px}
+</style>
+<main class="band"><div class="in">
+<style>#paste{font:inherit;width:100%;height:84px;padding:12px;border:1.5px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);resize:vertical}#paste::placeholder{color:var(--soft)}
+#game{font-weight:600;font-size:19px;margin:18px 0 0}#info{margin:4px 0 0;color:var(--soft);font-size:15px}.name{font-weight:600;margin:0 0 10px;overflow-wrap:anywhere}
+.pay{margin:12px 0 0;font-size:18px;font-weight:600}.pay:empty{display:none}.go{display:flex;align-items:center;justify-content:center;min-height:52px;margin-top:12px;padding:8px 14px;border-radius:6px;background:var(--good);color:#000;font-weight:600;text-align:center;text-decoration:none}.go[hidden]{display:none}</style>
+<label for="paste">Paste the whole alert</label><textarea id="paste" placeholder="Copy one alert in Discord, then paste it anywhere on this page"></textarea>
+<p id="game">Perth Lynx (W) vs Geelong Venom (W)</p><p id="info">Example alert. Paste your own to replace it.</p>
+<div class="row" id="r1"><p class="name" id="n1">Bet 1</p><div class="main"><label>Odds<input id="o1" inputmode="decimal" autocomplete="off" value="2.7"></label><div><label>Stake</label><p class="stake" id="s1"></p></div></div><p class="pay" id="w1"></p>
+<div class="more"><label>Commission %<input id="c1" inputmode="decimal" autocomplete="off" value="0"></label><label>Already bet $<input id="p1" inputmode="decimal" autocomplete="off"></label></div><a class="go" id="a1" target="_blank" rel="noopener noreferrer" hidden></a></div>
+<div class="row" id="r2"><p class="name" id="n2">Bet 2</p><div class="main"><label>Odds<input id="o2" inputmode="decimal" autocomplete="off" value="1.75"></label><div><label>Stake</label><p class="stake" id="s2"></p></div></div><p class="pay" id="w2"></p>
+<div class="more"><label>Commission %<input id="c2" inputmode="decimal" autocomplete="off" value="0"></label><label>Already bet $<input id="p2" inputmode="decimal" autocomplete="off"></label></div><a class="go" id="a2" target="_blank" rel="noopener noreferrer" hidden></a></div>
+<div class="row" id="r3" hidden><p class="name" id="n3">Bet 3</p><div class="main"><label>Odds<input id="o3" inputmode="decimal" autocomplete="off"></label><div><label>Stake</label><p class="stake" id="s3"></p></div></div><p class="pay" id="w3"></p>
+<div class="more"><label>Commission %<input id="c3" inputmode="decimal" autocomplete="off" value="0"></label><label>Already bet $<input id="p3" inputmode="decimal" autocomplete="off"></label></div><a class="go" id="a3" target="_blank" rel="noopener noreferrer" hidden></a></div>
+<style>.set{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:16px;margin:20px 0}#save{background:var(--ink);color:var(--bg);font-weight:600;margin-top:20px;min-height:56px}#save:disabled{opacity:.5}#saved{margin:8px 0 0;min-height:1.5em}.note{color:var(--soft);font-size:15px;max-width:62ch}</style>
+<button id="save" type="button">I placed these bets</button><p id="saved" role="status"></p>
+<div class="set"><label>Total stake $<input id="total" inputmode="decimal" autocomplete="off" value="200"></label>
+<label>Round to<select id="step"><option value="1">$1</option><option value="5">$5</option><option value="0.01">1 cent</option></select></label>
+<label>Outcomes<select id="n"><option value="2">2 (no draw)</option><option value="3">3 (with draw)</option></select></label></div>
+<button id="clear" type="button">Clear</button>
+<p class="note">Before you bet, check that the team, line and odds on the bookmaker's page match the alert. Betfair commission is filled in as 6%, so check the rate in the market's Rules tab. If your first bet is on and the other price moves, enter that stake under "Already bet" and type the new odds.</p>
+</div></main>
+<style>
+#log{border-top:1.5px solid var(--line)}#log h2{font:700 28px/1.05 "Space Grotesk",Inter,sans-serif;margin:0 0 16px}
+#sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0 0 18px}#sum div{font-size:14px;color:var(--soft)}#sum b{display:block;font:700 clamp(20px,6vw,30px)/1.15 "Space Grotesk",Inter,sans-serif;color:var(--ink);overflow-wrap:anywhere}
+.bet{border-top:1.5px solid var(--line);padding:16px 0}.bet h3{font-size:17px;margin:0}.bet p{margin:4px 0;font-size:15px}.bet .when{color:var(--soft)}
+.act{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:end;margin-top:10px}.act button{width:auto;font-size:16px}.act .own{grid-column:1/-1}.own[hidden]{display:none}
+.res{font-weight:600}
+</style>
+<section class="band" id="log"><div class="in"><h2>Placed bets</h2>
+<div id="sum"><div><b id="tProfit">$0.00</b>Profit so far</div><div><b id="tOpen">0</b>Waiting on result</div><div><b id="tStake">$0.00</b>Riding now</div></div>
+<button id="xlsx" type="button" disabled>Download Excel sheet</button><p id="logmsg" role="status" class="note">Loading your bets…</p><div id="list"></div><div class="set"><button id="backup" type="button">Back up bets</button><button id="restore" type="button">Restore a backup</button></div><input id="file" type="file" accept=".json,application/json" hidden></div></section>
+<script>
+// Local stand-in for the shared storage: everything stays on this device.
+{
+const KEY='arb-bets',subs=[],seen=new Map();let all={};
+const load=()=>{try{all=JSON.parse(localStorage.getItem(KEY))||{}}catch{all={}}};
+const emit=()=>{const docs=Object.entries(all).sort((a,b)=>a[1].placedAt<b[1].placedAt?1:-1).map(([id,d])=>{const j=JSON.stringify(d);let f=seen.get(id);if(!f||f.j!==j){f={j,id,data:()=>d};seen.set(id,f)}return f});for(const f of subs)f({docs,size:docs.length,metadata:{fromCache:false}})};
+const put=fn=>{load();fn(all);try{localStorage.setItem(KEY,JSON.stringify(all))}catch(e){load();throw{code:e.name==='QuotaExceededError'?'quota_exceeded':'unavailable'}}emit();navigator.storage?.persist?.()};
+load();addEventListener('storage',e=>{if(e.key===KEY){load();emit()}});
+const db={collection:()=>({add:async d=>put(a=>{a[Date.now().toString(36)+Math.random().toString(36).slice(2,8)]=d}),orderBy:()=>({onSnapshot:f=>{subs.push(f);emit()}})}),
+  doc:p=>{const id=p.split('/')[1];return{update:async d=>put(a=>{if(a[id])Object.assign(a[id],d)}),delete:async()=>put(a=>{delete a[id]})}}};
+async function save({filename,data}){
+  const file=new File([data],filename,{type:filename.endsWith('json')?'application/json':'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+  if(matchMedia('(pointer:coarse)').matches&&navigator.canShare?.({files:[file]})){try{await navigator.share({files:[file]});return}catch(e){if(e.name==='AbortError')throw{code:'declined'}}}
+  const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
+}
+window.claude={use:async n=>n==='db'?db:n==='downloads'?{save}:null};
+const good=b=>b&&typeof b.placedAt==='string'&&!isNaN(new Date(b.placedAt))&&typeof b.game==='string'&&typeof b.result==='string'&&Array.isArray(b.legs)&&b.legs.length>1&&b.legs.length<4&&b.legs.every(l=>typeof l.name==='string'&&typeof l.book==='string'&&l.odds>1&&l.fee>=0&&l.stake>=0);
+addEventListener('DOMContentLoaded',()=>{
+  const g=i=>document.getElementById(i),say=t=>{g('logmsg').textContent=t};
+  g('backup').onclick=async()=>{try{load();await save({filename:'arb-bets-backup.json',data:JSON.stringify(all)});say('Backup made. Keep the file somewhere safe.')}catch{say('Backup cancelled.')}};
+  g('restore').onclick=()=>g('file').click();
+  g('file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const got=JSON.parse(await f.text()),ok=Object.entries(got).filter(([k,b])=>/^[a-z0-9]+$/.test(k)&&good(b));if(!ok.length)throw 0;put(a=>{for(const[k,b]of ok)a[k]=b});say(`Restored ${ok.length} bets.`)}catch{say('That file is not a bets backup.')}};
+});
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
+}
+</script>
+<script>
+{
+let db=null,saving=false,ready=false;
+const $=i=>document.getElementById(i),num=i=>{const t=$(i).value.trim().replace(',','.');return t===''?null:Number(t)};
+function calc(bets,total,step){
+  const net=bets.map(b=>1+(b.odds-1)*(1-b.fee/100)),r=x=>Math.max(step,Math.round(x/step)*step),fixed=bets.map(b=>b.placed>0);
+  const target=fixed.some(Boolean)?Math.max(...bets.map((b,i)=>fixed[i]?b.placed*net[i]:0)):total/net.reduce((a,o)=>a+1/o,0);
+  const stakes=bets.map((b,i)=>+(fixed[i]?b.placed:r(target/net[i])).toFixed(2));
+  const spent=stakes.reduce((a,b)=>a+b,0),pays=stakes.map((s,i)=>s*net[i]);
+  return{stakes,spent,pays,profits:pays.map(p=>p-spent),worst:Math.min(...pays)-spent,placed:fixed.some(Boolean)};
+}
+let cur=[],example=false,last=null;
+const money=x=>(x<-.004?'-':'')+'$'+Math.abs(x).toFixed(2);
+function draw(){
+  const n=+$('n').value,ids=[1,2,3].slice(0,n);$('r3').hidden=n<3;
+  const bets=ids.map(i=>({odds:num('o'+i),fee:num('c'+i)??0,placed:num('p'+i)??0})),total=num('total');
+  const ok=total>0&&isFinite(total)&&bets.every(b=>b.odds>1&&isFinite(b.odds)&&b.fee>=0&&b.fee<100&&b.placed>=0);
+  last=null;$('save').disabled=!ok||!db||saving;keep();
+  if(!ok){[1,2,3].forEach(i=>{$('s'+i).textContent='–';$('w'+i).textContent=''});$('profit').textContent='–';$('msg').textContent='Enter odds above 1 for every outcome.';$('top').className='band no';return}
+  const x=calc(bets,total,+$('step').value);last={bets,x};const win=x.worst>.004;
+  ids.forEach((i,k)=>{$('s'+i).textContent=money(x.stakes[k]).replace('.00','');$('w'+i).textContent=`Pays ${money(x.pays[k])} if it wins (${x.profits[k]<-.004?'loss':'profit'} ${money(Math.abs(x.profits[k]))})`});
+  $('profit').textContent=money(x.worst);$('top').className='band'+(win?'':' no');
+  const roi=(x.worst/x.spent*100).toFixed(2)+'%';
+  $('msg').textContent=win?`Worst-case profit, ${roi} on ${money(x.spent)}. Check both prices before you bet.`
+    :x.placed?`No profit left. This is the smallest even loss if you cover your first bet, on ${money(x.spent)} in total.`
+    :`Not an arb. You would lose at least one way at these odds (${roi}).`;
+}
+document.addEventListener('input',draw);document.addEventListener('change',draw);
+$('clear').addEventListener('click',()=>{for(const i of[1,2,3]){$('o'+i).value='';$('p'+i).value='';$('c'+i).value='0'}draw()});
+
+// Alert layout: outcome on one line, then "39.33% @ 2.7 | bet365" on the next.
+const sites={sportsbet:'sportsbet.com.au',tabtouch:'tabtouch.com.au',tab:'tab.com.au',bet365:'bet365.com.au',ladbrokes:'ladbrokes.com.au',neds:'neds.com.au',pointsbet:'pointsbet.com.au',unibet:'unibet.com.au',betright:'betright.com.au',betr:'betr.com.au',dabble:'dabble.com.au',palmerbet:'palmerbet.com',picklebet:'picklebet.com',playup:'playup.com.au',swiftbet:'swiftbet.com.au',betfair:'betfair.com.au'};
+const plain=t=>t.toLowerCase().replace(/[^a-z0-9]/g,'');
+function read(text){
+  const all=[...text.replace(/\r/g,'').matchAll(/([^\n]+)\n\s*(\d+(?:\.\d+)?)\s*%\s*@\s*(\d+(?:[.,]\d+)?)\s*\|\s*([^\n]+)/g)];
+  const heads=[...text.matchAll(/^.*?(\d+(?:\.\d+)?)\s*%[^\n@]*?([\p{L}\p{N}][^\n@]*? vs?\.? [^\n]+)$/gmu)];
+  const head=heads.at(-1),legs=all.filter(m=>!head||m.index>head.index);
+  return{count:Math.max(heads.length,1),game:head?.[2].trim(),roi:head?+head[1]:null,updated:text.slice(head?.index??0).match(/Updated\s+([^\n]+)/)?.[1].trim(),
+    from:head?.index??0,legs:legs.map(m=>({name:m[1].trim(),odds:m[3].replace(',','.'),book:m[4].trim()}))};
+}
+// Newest alert is lowest in Discord, so match links to bookmakers from the bottom up.
+function linksFrom(html){
+  if(!html)return[];
+  return[...new DOMParser().parseFromString(html,'text/html').querySelectorAll('a[href]')].map(a=>({text:plain(a.textContent),url:a.href})).filter(l=>l.url.startsWith('https://')&&l.text);
+}
+function show(legs,links){
+  cur=legs.map(l=>({...l}));
+  const left=[...links],used=[];
+  for(let k=legs.length-1;k>=0;k--){const j=left.findLastIndex(l=>l.text===plain(legs[k].book));used[k]=j<0?null:left.splice(j,1)[0].url}
+  [1,2,3].forEach((i,k)=>{
+    const leg=legs[k],a=$('a'+i);$('n'+i).textContent=leg?`${leg.name}, ${leg.book}`:'Bet '+i;a.hidden=true;a.removeAttribute('href');
+    if(!leg)return;
+    const direct=leg.url||used[k];cur[k].url=direct||null;
+    const key=Object.keys(sites).find(x=>plain(leg.book).startsWith(x)),url=direct||(key&&'https://www.'+sites[key]);
+    if(url){a.href=url;a.textContent=direct?`Open this bet on ${leg.book}`:`Open the ${leg.book} site and find the bet`;a.hidden=false}
+  });
+}
+function load(text,links){
+  const x=read(text);
+  if(x.legs.length<2||x.legs.length>3){$('game').textContent='Could not read that alert';$('info').textContent='Copy from the title down to the last bookmaker, or type the odds below.';example=false;show([],[]);for(const i of[1,2,3])$('o'+i).value='';draw();return}
+  example=false;$('n').value=String(x.legs.length);
+  [1,2,3].forEach((i,k)=>{const leg=x.legs[k];$('o'+i).value=leg?leg.odds:'';$('p'+i).value='';$('c'+i).value=leg&&/betfair/i.test(leg.book)?'6':'0'});
+  show(x.legs,links);
+  const mine=(1/x.legs.reduce((a,l)=>a+1/l.odds,0)-1)*100,notes=[];
+  if(x.count>1)notes.push(`${x.count} alerts pasted, showing the last one.`);
+  if(x.updated)notes.push(`Alert updated ${x.updated} when you copied it.`);
+  if(x.roi!==null&&Math.abs(mine-x.roi)>.3)notes.push(`Careful: the alert says ${x.roi}% but these odds give ${mine.toFixed(2)}%. A bet may be missing.`);
+  $('game').textContent=x.game||'Alert';$('info').textContent=notes.join(' ');draw();
+}
+document.addEventListener('paste',e=>{
+  const text=e.clipboardData?.getData('text/plain')||'';
+  if(!/%\s*@/.test(text))return;
+  e.preventDefault();$('paste').value=text;load(text,linksFrom(e.clipboardData.getData('text/html')));$('paste').blur();scrollTo(0,0);
+});
+$('paste').addEventListener('input',()=>{if($('paste').value.trim())load($('paste').value,[])});
+$('clear').addEventListener('click',()=>{example=false;$('saved').textContent='';$('paste').value='';$('game').textContent='';$('info').textContent='';show([],[]);draw();$('paste').focus()});
+
+// Keep what is on screen, since phones often reload the page after you visit a bookmaker.
+const fields=['paste','total','step','n',...[1,2,3].flatMap(i=>['o'+i,'c'+i,'p'+i])];
+const state=()=>({at:Date.now(),f:Object.fromEntries(fields.map(i=>[i,$(i).value])),legs:cur,game:$('game').textContent,info:$('info').textContent,example});
+function keep(){if(ready)try{localStorage.setItem('arb-draft',JSON.stringify(state()))}catch{}}
+function restore(d){
+  if(!d?.f||Date.now()-d.at>432e5)return false;
+  for(const i of fields)if(typeof d.f[i]==='string')$(i).value=d.f[i];
+  $('game').textContent=d.game||'';$('info').textContent=d.info||'';example=!!d.example;show(Array.isArray(d.legs)?d.legs:[],[]);draw();return true;
+}
+for(const i of[1,2,3])$('o'+i).addEventListener('input',()=>{if(example){example=false;show([],[]);$('game').textContent='';$('info').textContent=''}});
+document.addEventListener('input',e=>{if(fields.includes(e.target.id))$('saved').textContent=''});
+let draft=null;try{draft=JSON.parse(localStorage.getItem('arb-draft'))}catch{}
+if(!restore(draft)){example=true;show([{name:'Asian Handicap Home -8.5',book:'bet365'},{name:'Asian Handicap Away +8.5',book:'TAB (AU)'}],[]);draw()}
+ready=true;
+const hot=window.claude?.hot;hot?.snapshot?.(state);hot?.ready?.(restore);
+
+// Placed bets
+const cents=x=>Math.round(x*100)/100,bets=new Map(),rows=new Map();
+const net=l=>1+(l.odds-1)*(1-l.fee/100),spent=b=>b.legs.reduce((t,l)=>t+l.stake,0);
+const profit=b=>/^win\d$/.test(b.result)&&b.legs[b.result[3]-1]?cents(b.legs[b.result[3]-1].stake*net(b.legs[b.result[3]-1])-spent(b)):b.result==='void'?0:b.result==='own'&&Number.isFinite(b.own)?b.own:null;
+const options=b=>[['open','Waiting on result'],...b.legs.map((l,i)=>['win'+(i+1),`Won: ${l.name}${l.book?`, ${l.book}`:''}`]),['void','All bets refunded'],['own','Something else']];
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x)e.textContent=x;return e};
+const fail=e=>{$('logmsg').textContent=e?.code==='quota_exceeded'?'Not saved, this device is out of space.':'Not saved. This browser is blocking storage, so try outside private mode.'};
+$('save').addEventListener('click',async()=>{
+  if(!last||!db||saving)return;
+  if(example){$('saved').textContent='This is the example alert. Paste your own first.';return}
+  const legs=last.bets.map((b,k)=>({name:cur[k]?.name||'Bet '+(k+1),book:cur[k]?.book||'',odds:b.odds,fee:b.fee,stake:last.x.stakes[k]}));
+  saving=true;$('save').disabled=true;$('saved').textContent='Saving…';
+  try{await db.collection('bets').add({placedAt:new Date().toISOString(),game:$('game').textContent||'Bet',legs,result:'open'});$('saved').textContent='Saved to your placed bets below.'}
+  catch(e){$('saved').textContent='Not saved. This browser is blocking storage, so try outside private mode.'}
+  saving=false;$('save').disabled=!last;
+});
+async function change(id,data){try{await db.doc('bets/'+id).update(data);$('logmsg').textContent=''}catch(e){fail(e)}}
+function makeRow(id){
+  const root=el('article','bet'),q={root,game:el('h3'),when:el('p','when'),legs:el('div'),res:el('p','res'),sel:el('select'),own:el('input'),del:el('button','','Delete')};
+  q.sel.id='r-'+id;q.own.id='own-'+id;q.own.inputMode='text';q.own.autocomplete='off';q.del.type='button';
+  const act=el('div','act'),a=el('label','','Result'),b=el('label','own','Total profit or loss $ (use - for a loss)');a.append(q.sel);b.append(q.own);q.ownBox=b;act.append(a,q.del,b);
+  root.append(q.game,q.when,q.legs,q.res,act);
+  q.sel.addEventListener('change',()=>{b.hidden=q.sel.value!=='own';change(id,{result:q.sel.value})});
+  q.own.addEventListener('change',()=>{const n=Number(q.own.value.trim().replace(',','.').replace('$',''));if(q.own.value.trim()&&Number.isFinite(n))change(id,{own:cents(n)});else $('logmsg').textContent='Type a number, such as 12.50 or -40.'});
+  let armed=0;q.del.addEventListener('click',async()=>{if(!armed){armed=setTimeout(()=>{armed=0;q.del.textContent='Delete'},4000);q.del.textContent='Tap again to delete';return}clearTimeout(armed);armed=0;q.del.textContent='Delete';try{await db.doc('bets/'+id).delete()}catch(e){fail(e)}});
+  return q;
+}
+function fill(q,b){
+  q.game.textContent=b.game;q.when.textContent=new Date(b.placedAt).toLocaleString([],{weekday:'short',day:'numeric',month:'short',hour:'numeric',minute:'2-digit'});
+  q.legs.replaceChildren(...b.legs.map(l=>el('p','',`${money(l.stake)} on ${l.name} at ${l.odds}${l.book?` with ${l.book}`:''}`)));
+  const p=profit(b),low=Math.min(...b.legs.map(l=>l.stake*net(l)))-spent(b);
+  q.res.textContent=p===null?`${money(spent(b))} staked, ${money(low)} expected`:`${p<0?'Lost':'Made'} ${money(Math.abs(p))}`;
+  if(!q.sel.options.length)q.sel.append(...options(b).map(([v,t])=>new Option(t,v)));
+  if(document.activeElement!==q.sel)q.sel.value=b.result;
+  q.ownBox.hidden=q.sel.value!=='own';if(document.activeElement!==q.own)q.own.value=b.own??'';
+}
+function render(docs){
+  const seen=new Set();
+  docs.forEach((d,i)=>{seen.add(d.id);let q=rows.get(d.id);if(!q){q=makeRow(d.id);rows.set(d.id,q)}if(q.doc!==d){q.doc=d;bets.set(d.id,d.data());fill(q,d.data())}
+    if($('list').children[i]!==q.root)$('list').insertBefore(q.root,$('list').children[i]||null)});
+  for(const[id,q]of rows)if(!seen.has(id)){q.root.remove();rows.delete(id);bets.delete(id)}
+  const all=[...bets.values()],open=all.filter(b=>profit(b)===null);
+  $('tProfit').textContent=money(all.reduce((t,b)=>t+(profit(b)??0),0));$('tOpen').textContent=open.length;$('tStake').textContent=money(open.reduce((t,b)=>t+spent(b),0));
+  $('xlsx').disabled=!all.length;
+}
+
+// Excel file, with live formulas so results can be changed there too.
+const script=u=>new Promise((ok,no)=>{const x=document.createElement('script');x.src=u;x.onload=ok;x.onerror=()=>{x.remove();no(new Error('load'))};document.head.append(x)});
+async function workbook(){
+  if(!window.ExcelJS)await script('exceljs.min.js');
+  const wb=new ExcelJS.Workbook(),sum=wb.addWorksheet('Summary'),ws=wb.addWorksheet('Bets',{views:[{state:'frozen',ySplit:1,xSplit:2}]});
+  const leg=i=>[[`Bet ${i}`,30],[`Bookmaker ${i}`,15],[`Odds ${i}`,9],[`Commission ${i}`,14],[`Stake ${i}`,11]];
+  ws.columns=[['Date',18],['Game',38],...leg(1),...leg(2),...leg(3),['Total staked',13],['Result',17],['Other profit',13],['Profit',12]].map(([header,width])=>({header,width}));
+  const list=[...bets.values()].sort((a,b)=>a.placedAt<b.placedAt?-1:1),label={open:'Waiting',win1:'Bet 1 won',win2:'Bet 2 won',win3:'Bet 3 won',void:'Refunded',own:'Other'};
+  list.forEach((b,k)=>{
+    const n=k+2,d=new Date(b.placedAt),row=ws.getRow(n),pay=(o,c,t)=>`${t}${n}*(1+(${o}${n}-1)*(1-${c}${n}))-R${n}`;
+    row.getCell(1).value=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate(),d.getHours(),d.getMinutes()));row.getCell(2).value=b.game;
+    b.legs.forEach((l,i)=>[l.name,l.book,l.odds,l.fee/100,l.stake].forEach((v,j)=>{row.getCell(3+i*5+j).value=v}));
+    row.getCell(18).value={formula:`SUM(G${n},L${n},Q${n})`,result:cents(spent(b))};row.getCell(19).value=label[b.result];
+    if(b.result==='own'&&Number.isFinite(b.own))row.getCell(20).value=b.own;
+    row.getCell(21).value={formula:`IF(S${n}="Bet 1 won",${pay('E','F','G')},IF(S${n}="Bet 2 won",${pay('J','K','L')},IF(S${n}="Bet 3 won",${pay('O','P','Q')},IF(S${n}="Refunded",0,IF(AND(S${n}="Other",ISNUMBER(T${n})),T${n},"")))))`,result:profit(b)??''};
+    row.getCell(19).dataValidation={type:'list',allowBlank:false,formulae:['"Waiting,Bet 1 won,Bet 2 won,Bet 3 won,Refunded,Other"']};
+  });
+  ws.getColumn(1).numFmt='d mmm yyyy h:mm am/pm';for(const c of[5,10,15])ws.getColumn(c).numFmt='0.00';for(const c of[6,11,16])ws.getColumn(c).numFmt='0.0%';for(const c of[7,12,17,18,20,21])ws.getColumn(c).numFmt='$#,##0.00;[Red]-$#,##0.00';
+  const settled=list.filter(b=>profit(b)!==null),end=list.length+1,made=settled.reduce((t,b)=>t+profit(b),0),risk=settled.reduce((t,b)=>t+spent(b),0),all=list.reduce((t,b)=>t+spent(b),0);
+  sum.columns=[{width:26},{width:16}];
+  sum.addRows([['Arb bets','Total'],['Bets placed',{formula:`COUNTA(Bets!B2:B${end})`,result:list.length}],['Waiting on result',{formula:`B2-COUNT(Bets!U2:U${end})`,result:list.length-settled.length}],['Total staked',{formula:`SUM(Bets!R2:R${end})`,result:cents(all)}],['Profit so far',{formula:`SUM(Bets!U2:U${end})`,result:cents(made)}],['Return on settled bets']]);
+  // Count only rows with a number in Profit.
+  sum.getCell('B6').value={formula:`IFERROR(B5/SUMPRODUCT(--ISNUMBER(Bets!U2:U${end}),Bets!R2:R${end}),0)`,result:risk?made/risk:0};
+  sum.getCell('B4').numFmt=sum.getCell('B5').numFmt='$#,##0.00;[Red]-$#,##0.00';sum.getCell('B6').numFmt='0.00%';
+  for(const w of[ws,sum])w.getRow(1).eachCell(c=>{c.font={bold:true};c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFB8F5D0'}}});
+  return wb.xlsx.writeBuffer();
+}
+$('xlsx').addEventListener('click',async()=>{
+  $('xlsx').disabled=true;$('logmsg').textContent='Making the sheet…';
+  try{const dl=await window.claude?.use('downloads');if(!dl)throw{code:'host_unavailable'};await dl.save({filename:'arb-bets.xlsx',data:await workbook()});$('logmsg').textContent='Excel sheet ready.'}
+  catch(e){$('logmsg').textContent=e?.code==='declined'?'Download cancelled.':e?.code==='host_unavailable'?'This app cannot save files. Open the page in a browser to download it.':'Could not make the file. Try again in a moment.'}
+  $('xlsx').disabled=!bets.size;
+});
+(async()=>{
+  try{db=await window.claude?.use?.('db')??null}catch{}
+  if(!db){$('logmsg').textContent='Sign in to Claude to save and see your bets.';return}
+  draw();
+  const slow=setTimeout(()=>{$('logmsg').textContent='Still loading. Your bets may be out of date.'},10000);
+  db.collection('bets').orderBy('placedAt','desc').onSnapshot(x=>{
+    render(x.docs);if(x.metadata.fromCache)return;clearTimeout(slow);
+    if(/^(Loading|Still|No bets)/.test($('logmsg').textContent)||!x.size)$('logmsg').textContent=x.size?'':'No bets saved yet. They stay on this device only.';
+  },()=>{clearTimeout(slow);$('logmsg').textContent='Lost the connection to your bets. Reload the page.'});
+})();
+}
+</script>
+</body></html>
